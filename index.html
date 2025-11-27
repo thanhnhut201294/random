@@ -39,18 +39,31 @@
             display: flex;
             justify-content: space-around;
             margin-bottom: 20px;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 8px;
         }
 
         .radio-item {
             display: flex;
             align-items: center;
             cursor: pointer;
+            font-weight: 500;
         }
 
         .radio-item input {
             margin-right: 8px;
             transform: scale(1.2);
             cursor: pointer;
+        }
+
+        /* Input section styling */
+        .input-section {
+            display: block; /* Mặc định hiển thị */
+        }
+        
+        .input-section.hidden {
+            display: none; /* Class để ẩn section không dùng */
         }
 
         .input-row {
@@ -64,7 +77,7 @@
             width: 48%;
         }
 
-        .input-group label {
+        .input-group label, .list-group label {
             display: block;
             margin-bottom: 5px;
             font-weight: 500;
@@ -81,11 +94,25 @@
             text-align: center;
         }
 
+        /* Style cho Textarea nhập list */
+        .list-group textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            resize: none;
+            font-family: inherit;
+        }
+
         .timer-group {
             display: flex;
             align-items: center;
             justify-content: center;
             margin-bottom: 25px;
+            margin-top: 15px;
         }
 
         .timer-group select {
@@ -140,6 +167,7 @@
             font-weight: bold;
             color: #ff0000;
             margin: 0;
+            line-height: 1;
         }
 
         /* Ẩn nút mũi tên tăng giảm mặc định của input number */
@@ -157,21 +185,30 @@
 
         <div class="radio-group">
             <label class="radio-item">
-                <input type="radio" name="mode" checked> Chọn số
+                <input type="radio" name="mode" value="range" checked onchange="toggleMode()"> Chọn khoảng số
             </label>
             <label class="radio-item">
-                <input type="radio" name="mode" disabled> Nhập số
+                <input type="radio" name="mode" value="list" onchange="toggleMode()"> Nhập danh sách
             </label>
         </div>
 
-        <div class="input-row">
-            <div class="input-group">
-                <label>Từ số:</label>
-                <input type="number" id="minNum" value="001" placeholder="Min">
+        <div id="rangeSection" class="input-section">
+            <div class="input-row">
+                <div class="input-group">
+                    <label>Từ số:</label>
+                    <input type="number" id="minNum" value="001" placeholder="Min">
+                </div>
+                <div class="input-group">
+                    <label>Đến số:</label>
+                    <input type="number" id="maxNum" value="999" placeholder="Max">
+                </div>
             </div>
-            <div class="input-group">
-                <label>Đến số:</label>
-                <input type="number" id="maxNum" value="999" placeholder="Max">
+        </div>
+
+        <div id="listSection" class="input-section hidden">
+            <div class="list-group">
+                <label>Nhập danh sách số (cách nhau bởi dấu phẩy):</label>
+                <textarea id="customList" placeholder="Ví dụ: 10, 25, 68, 99, 100..."></textarea>
             </div>
         </div>
 
@@ -195,60 +232,115 @@
     </div>
 
     <script>
+        // Hàm chuyển đổi chế độ hiển thị
+        function toggleMode() {
+            const rangeSection = document.getElementById('rangeSection');
+            const listSection = document.getElementById('listSection');
+            const radios = document.getElementsByName('mode');
+            
+            let isRangeMode = true;
+            for (let radio of radios) {
+                if (radio.checked && radio.value === 'list') {
+                    isRangeMode = false;
+                }
+            }
+
+            if (isRangeMode) {
+                rangeSection.classList.remove('hidden');
+                listSection.classList.add('hidden');
+            } else {
+                rangeSection.classList.add('hidden');
+                listSection.classList.remove('hidden');
+            }
+        }
+
+        // Hàm format số (thêm số 0 đằng trước)
         function formatNumber(num, length) {
-            // Hàm để thêm số 0 đằng trước cho đẹp (VD: 1 -> 001)
             return num.toString().padStart(length, '0');
         }
 
+        // Logic quay số chính
         function startSpin() {
-            const minInput = document.getElementById('minNum');
-            const maxInput = document.getElementById('maxNum');
             const resultDisplay = document.getElementById('resultNumber');
             const durationSelect = document.getElementById('duration');
             const btn = document.getElementById('spinBtn');
+            const radios = document.getElementsByName('mode');
 
-            let min = parseInt(minInput.value);
-            let max = parseInt(maxInput.value);
-            let duration = parseInt(durationSelect.value) * 1000; // Đổi sang mili giây
-
-            // Kiểm tra lỗi
-            if (isNaN(min) || isNaN(max)) {
-                alert("Vui lòng nhập số hợp lệ!");
-                return;
-            }
-            if (min >= max) {
-                alert("Số bắt đầu phải nhỏ hơn số kết thúc!");
-                return;
+            // Xác định chế độ đang chọn
+            let mode = 'range';
+            for (let radio of radios) {
+                if (radio.checked) mode = radio.value;
             }
 
-            // Khóa nút bấm khi đang quay
+            let duration = parseInt(durationSelect.value) * 1000;
+            let listItems = [];
+            let min, max, paddingLength;
+
+            // Xử lý dữ liệu đầu vào tùy theo chế độ
+            if (mode === 'range') {
+                const minInput = document.getElementById('minNum');
+                const maxInput = document.getElementById('maxNum');
+                min = parseInt(minInput.value);
+                max = parseInt(maxInput.value);
+                paddingLength = maxInput.value.length;
+
+                if (isNaN(min) || isNaN(max)) { alert("Vui lòng nhập số hợp lệ!"); return; }
+                if (min >= max) { alert("Số bắt đầu phải nhỏ hơn số kết thúc!"); return; }
+
+            } else {
+                // Chế độ List
+                const textArea = document.getElementById('customList');
+                const rawText = textArea.value;
+                
+                // Tách chuỗi bằng dấu phẩy, dấu xuống dòng hoặc dấu cách
+                listItems = rawText.split(/[\n,]+/)
+                    .map(item => item.trim()) // Xóa khoảng trắng thừa
+                    .filter(item => item !== ''); // Bỏ các dòng trống
+
+                if (listItems.length < 2) {
+                    alert("Vui lòng nhập ít nhất 2 số để quay!");
+                    return;
+                }
+            }
+
+            // --- BẮT ĐẦU QUAY ---
             btn.disabled = true;
             btn.innerText = "Đang quay...";
 
-            // Hiệu ứng chạy số (Animation)
-            let intervalTime = 50; // Cập nhật số mỗi 50ms
+            let intervalTime = 50; 
             let startTime = Date.now();
-            
-            // Xác định độ dài số để thêm số 0 (nếu nhập 001 thì kết quả sẽ là 3 chữ số)
-            let paddingLength = maxInput.value.length; 
 
             let spinInterval = setInterval(() => {
                 let currentTime = Date.now();
                 let elapsedTime = currentTime - startTime;
+                let randomVal;
 
-                // Tạo số ngẫu nhiên tạm thời
-                let randomTemp = Math.floor(Math.random() * (max - min + 1)) + min;
-                resultDisplay.innerText = formatNumber(randomTemp, paddingLength);
+                // Hiệu ứng nhảy số
+                if (mode === 'range') {
+                    // Random theo khoảng
+                    let temp = Math.floor(Math.random() * (max - min + 1)) + min;
+                    randomVal = formatNumber(temp, paddingLength);
+                } else {
+                    // Random theo list đã nhập
+                    let randomIndex = Math.floor(Math.random() * listItems.length);
+                    randomVal = listItems[randomIndex];
+                }
 
-                // Dừng quay khi hết thời gian
+                resultDisplay.innerText = randomVal;
+
+                // Kết thúc quay
                 if (elapsedTime >= duration) {
                     clearInterval(spinInterval);
                     
-                    // Kết quả chốt hạ cuối cùng
-                    let finalResult = Math.floor(Math.random() * (max - min + 1)) + min;
-                    resultDisplay.innerText = formatNumber(finalResult, paddingLength);
+                    // Kết quả CHỐT HẠ
+                    if (mode === 'range') {
+                        let final = Math.floor(Math.random() * (max - min + 1)) + min;
+                        resultDisplay.innerText = formatNumber(final, paddingLength);
+                    } else {
+                        let finalIndex = Math.floor(Math.random() * listItems.length);
+                        resultDisplay.innerText = listItems[finalIndex];
+                    }
                     
-                    // Mở lại nút bấm
                     btn.disabled = false;
                     btn.innerText = "Quay Số";
                 }
