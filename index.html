@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn Số Ngẫu Nhiên</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #222;
+            font-size: 24px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+        }
+
+        .radio-group {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .radio-item input {
+            margin-right: 8px;
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        .input-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .input-group {
+            width: 48%;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .timer-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+
+        .timer-group select {
+            padding: 8px 15px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin: 0 10px;
+        }
+
+        button#spinBtn {
+            width: 100%;
+            padding: 15px;
+            background-color: #111;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button#spinBtn:hover {
+            background-color: #333;
+        }
+
+        button#spinBtn:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: #777;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            margin-top: 25px;
+            background-color: #fff;
+            border: 1px solid #eee;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
+        }
+
+        #resultNumber {
+            font-size: 60px;
+            font-weight: bold;
+            color: #ff0000;
+            margin: 0;
+        }
+
+        /* Ẩn nút mũi tên tăng giảm mặc định của input number */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>CHỌN SỐ NGẪU NHIÊN</h2>
+
+        <div class="radio-group">
+            <label class="radio-item">
+                <input type="radio" name="mode" checked> Chọn số
+            </label>
+            <label class="radio-item">
+                <input type="radio" name="mode" disabled> Nhập số
+            </label>
+        </div>
+
+        <div class="input-row">
+            <div class="input-group">
+                <label>Từ số:</label>
+                <input type="number" id="minNum" value="001" placeholder="Min">
+            </div>
+            <div class="input-group">
+                <label>Đến số:</label>
+                <input type="number" id="maxNum" value="999" placeholder="Max">
+            </div>
+        </div>
+
+        <div class="timer-group">
+            <span>Thời gian quay:</span>
+            <select id="duration">
+                <option value="1">1</option>
+                <option value="3">3</option>
+                <option value="5">5</option>
+                <option value="10" selected>10</option>
+                <option value="15">15</option>
+            </select>
+            <span>giây</span>
+        </div>
+
+        <button id="spinBtn" onclick="startSpin()">Quay Số</button>
+
+        <div class="result-box">
+            <div id="resultNumber">---</div>
+        </div>
+    </div>
+
+    <script>
+        function formatNumber(num, length) {
+            // Hàm để thêm số 0 đằng trước cho đẹp (VD: 1 -> 001)
+            return num.toString().padStart(length, '0');
+        }
+
+        function startSpin() {
+            const minInput = document.getElementById('minNum');
+            const maxInput = document.getElementById('maxNum');
+            const resultDisplay = document.getElementById('resultNumber');
+            const durationSelect = document.getElementById('duration');
+            const btn = document.getElementById('spinBtn');
+
+            let min = parseInt(minInput.value);
+            let max = parseInt(maxInput.value);
+            let duration = parseInt(durationSelect.value) * 1000; // Đổi sang mili giây
+
+            // Kiểm tra lỗi
+            if (isNaN(min) || isNaN(max)) {
+                alert("Vui lòng nhập số hợp lệ!");
+                return;
+            }
+            if (min >= max) {
+                alert("Số bắt đầu phải nhỏ hơn số kết thúc!");
+                return;
+            }
+
+            // Khóa nút bấm khi đang quay
+            btn.disabled = true;
+            btn.innerText = "Đang quay...";
+
+            // Hiệu ứng chạy số (Animation)
+            let intervalTime = 50; // Cập nhật số mỗi 50ms
+            let startTime = Date.now();
+            
+            // Xác định độ dài số để thêm số 0 (nếu nhập 001 thì kết quả sẽ là 3 chữ số)
+            let paddingLength = maxInput.value.length; 
+
+            let spinInterval = setInterval(() => {
+                let currentTime = Date.now();
+                let elapsedTime = currentTime - startTime;
+
+                // Tạo số ngẫu nhiên tạm thời
+                let randomTemp = Math.floor(Math.random() * (max - min + 1)) + min;
+                resultDisplay.innerText = formatNumber(randomTemp, paddingLength);
+
+                // Dừng quay khi hết thời gian
+                if (elapsedTime >= duration) {
+                    clearInterval(spinInterval);
+                    
+                    // Kết quả chốt hạ cuối cùng
+                    let finalResult = Math.floor(Math.random() * (max - min + 1)) + min;
+                    resultDisplay.innerText = formatNumber(finalResult, paddingLength);
+                    
+                    // Mở lại nút bấm
+                    btn.disabled = false;
+                    btn.innerText = "Quay Số";
+                }
+            }, intervalTime);
+        }
+    </script>
+</body>
+</html>
